@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>เที่ยงตรง Posture Alert Pin</title>
+<style>
+  :root { --bg:#f6f5f1; --ink:#1d2a33; --mute:#6b7780; --ok:#2f8f5b; --warn:#d08a1c; --bad:#c8412f; --card:#fff; --line:#e3e0d8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:480px; margin:0 auto; padding:20px 16px 40px; }
+  h1 { font-size:1.3rem; margin:0 0 4px; }
+  p.sub { margin:0 0 16px; color:var(--mute); font-size:.9rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; }
+  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:10px; padding:10px 14px; cursor:pointer; }
+  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button:disabled { opacity:.4; cursor:default; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .row > * { flex:1; }
+  #state { font-size:1.4rem; font-weight:700; text-align:center; margin:4px 0 0; }
+  #detail { text-align:center; color:var(--mute); font-size:.9rem; }
+  svg { width:100%; height:auto; display:block; }
+  label { display:block; font-size:.9rem; margin:10px 0 4px; }
+  input[type=range] { width:100%; }
+  .val { float:right; font-weight:700; }
+  select { font:inherit; width:100%; padding:8px; border-radius:8px; border:1px solid var(--line); }
+  #log { font-family:ui-monospace,monospace; font-size:.75rem; color:var(--mute); white-space:pre-wrap; max-height:120px; overflow:auto; }
+  .note { font-size:.8rem; color:var(--mute); }
+</style>
+</head>
+<body>
+<main>
+  <h1>เที่ยงตรง Posture Alert Pin</h1>
+  <p class="sub">หน้าควบคุมผ่าน Bluetooth (ใช้ Chrome บน Android / Windows / Mac)</p>
+
+  <div class="card">
+    <div class="row">
+      <button id="btnConnect" class="primary">เชื่อมต่ออุปกรณ์</button>
+    </div>
+    <p class="note" id="support"></p>
+  </div>
+
+  <div class="card">
+    <svg viewBox="0 0 200 120" aria-label="มุมเอียงซ้าย-ขวา">
+      <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#e3e0d8" stroke-width="14" stroke-linecap="round"/>
+      <path id="zone" fill="none" stroke="#cfe8d9" stroke-width="14"/>
+      <line id="needle" x1="100" y1="100" x2="100" y2="28" stroke="#1d2a33" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="100" cy="100" r="6" fill="#1d2a33"/>
+      <text x="14" y="117" font-size="9" fill="#6b7780">-90°</text>
+      <text x="170" y="117" font-size="9" fill="#6b7780">+90°</text>
+      <text id="angle" x="100" y="80" font-size="18" text-anchor="middle" font-weight="700" fill="#1d2a33">--</text>
+    </svg>
+    <p id="state">ยังไม่เชื่อมต่อ</p>
+    <p id="detail">&nbsp;</p>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <button data-cmd="cal" disabled>Calibrate ท่าตรง</button>
+      <button data-cmd="test" disabled>ทดสอบสั่น</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button data-cmd="pause=10" disabled>พัก 10 นาที</button>
+      <button data-cmd="resume" disabled>กลับมาเตือน</button>
+    </div>
+    <p class="note">Calibrate: ให้ผู้ป่วยนั่ง/ยืนตัวตรงนิ่งๆ ก่อนกด เครื่องจะสั่น 1 ครั้ง (เริ่ม) และ 2 ครั้ง (สำเร็จ) ถ้าสั่นยาว 3 ครั้งแปลว่าขยับมากเกินไป ให้ลองใหม่</p>
+  </div>
+
+  <div class="card">
+    <label>มุมเอียงที่แจ้งเตือน <span class="val"><span id="thVal">15</span>°</span></label>
+    <input id="th" type="range" min="3" max="45" step="1" value="15" disabled>
+    <label>เวลาที่เอียงค้างก่อนเตือน <span class="val"><span id="holdVal">30</span> วินาที</span></label>
+    <input id="hold" type="range" min="5" max="120" step="5" value="30" disabled>
+    <label>ทิศที่ตรวจจับ</label>
+    <select id="mode" disabled>
+      <option value="lat">ซ้าย-ขวาเท่านั้น (lateropulsion)</option>
+      <option value="all">ทุกทิศทาง</option>
+    </select>
+    <label>แกนของเซนเซอร์ที่ชี้ไปด้านข้างลำตัว</label>
+    <select id="axis" disabled>
+      <option value="x">X</option><option value="y">Y</option><option value="z">Z</option>
+    </select>
+    <p class="note">จำนวนครั้งที่เตือนตั้งแต่เปิดเครื่อง: <b id="alerts">-</b></p>
+  </div>
+
+  <div class="card"><div id="log"></div></div>
+</main>
+
+<script>
+const SVC   = "6e400001-7a1e-4b8e-9c3a-5054504e0001";
+const LIVE  = "6e400002-7a1e-4b8e-9c3a-5054504e0001";
+const CMD   = "6e400003-7a1e-4b8e-9c3a-5054504e0001";
+const CONF  = "6e400004-7a1e-4b8e-9c3a-5054504e0001";
+const STATES = [
+  ["ตัวตรง", "#2f8f5b"], ["กำลังเอียง", "#d08a1c"], ["กำลังเตือน (สั่น)", "#c8412f"],
+  ["พักการเตือน", "#6b7780"], ["ยังไม่ได้ calibrate", "#6b7780"],
+];
+let chCmd, chConf, threshold = 15;
+const $ = (id) => document.getElementById(id);
+const log = (t) => { $("log").textContent = new Date().toLocaleTimeString() + "  " + t + "\n" + $("log").textContent; };
+
+if (!navigator.bluetooth) {
+  $("support").textContent = "เบราว์เซอร์นี้ไม่รองรับ Web Bluetooth (iPhone/Safari ใช้ไม่ได้) ให้ใช้ Chrome หรือแอป nRF Connect แทน";
+  $("btnConnect").disabled = true;
+}
+
+function polar(deg, r = 80) {
+  const a = (deg - 90) * Math.PI / 180;
+  return [100 + r * Math.cos(a), 100 + r * Math.sin(a)];
+}
+function drawZone() {
+  const [x1, y1] = polar(-threshold), [x2, y2] = polar(threshold);
+  $("zone").setAttribute("d", `M${x1} ${y1} A80 80 0 0 1 ${x2} ${y2}`);
+}
+drawZone();
+
+function onLive(text) {
+  const [lat, fwd, st, sec] = text.split(",").map(Number);
+  const clamped = Math.max(-90, Math.min(90, lat));
+  const [x, y] = polar(clamped, 72);
+  $("needle").setAttribute("x2", x); $("needle").setAttribute("y2", y);
+  $("angle").textContent = lat + "°";
+  const [name, color] = STATES[st] || ["?", "#000"];
+  $("state").textContent = name; $("state").style.color = color;
+  $("detail").textContent =
+    st === 3 ? `เหลือเวลาพัก ${Math.ceil(sec / 60)} นาที` :
+    (st === 1 || st === 2) ? `เอียงมาแล้ว ${sec} วินาที · ก้ม/เงย ${fwd}°` : `ก้ม/เงย ${fwd}°`;
+}
+
+async function readConfig() {
+  try {
+    const v = await chConf.readValue();
+    const c = JSON.parse(new TextDecoder().decode(v));
+    threshold = c.th; drawZone();
+    $("th").value = c.th; $("thVal").textContent = c.th;
+    $("hold").value = c.hold; $("holdVal").textContent = c.hold;
+    $("mode").value = c.mode; $("axis").value = c.axis;
+    $("alerts").textContent = c.alerts;
+    if (!c.imu) log("⚠ ไม่พบเซนเซอร์ MPU6050 ตรวจสอบการต่อสาย");
+  } catch (e) { log("อ่านการตั้งค่าไม่ได้: " + e.message); }
+}
+
+async function send(cmd) {
+  if (!chCmd) return;
+  log("> " + cmd);
+  await chCmd.writeValue(new TextEncoder().encode(cmd));
+  setTimeout(readConfig, cmd === "cal" ? 3500 : 400);
+}
+
+$("btnConnect").onclick = async () => {
+  try {
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }] });
+    dev.addEventListener("gattserverdisconnected", () => {
+      log("ตัดการเชื่อมต่อแล้ว"); $("state").textContent = "ยังไม่เชื่อมต่อ"; setEnabled(false);
+    });
+    const server = await dev.gatt.connect();
+    const svc = await server.getPrimaryService(SVC);
+    chCmd = await svc.getCharacteristic(CMD);
+    chConf = await svc.getCharacteristic(CONF);
+    const chLive = await svc.getCharacteristic(LIVE);
+    chLive.addEventListener("characteristicvaluechanged",
+      (e) => onLive(new TextDecoder().decode(e.target.value)));
+    await chLive.startNotifications();
+    log("เชื่อมต่อกับ " + (dev.name || "อุปกรณ์") + " แล้ว");
+    setEnabled(true);
+    await readConfig();
+  } catch (e) { log("เชื่อมต่อไม่สำเร็จ: " + e.message); }
+};
+
+function setEnabled(on) {
+  document.querySelectorAll("button[data-cmd], input, select").forEach((el) => el.disabled = !on);
+}
+document.querySelectorAll("button[data-cmd]").forEach((b) => b.onclick = () => send(b.dataset.cmd));
+$("th").oninput = (e) => { $("thVal").textContent = e.target.value; threshold = +e.target.value; drawZone(); };
+$("th").onchange = (e) => send("th=" + e.target.value);
+$("hold").oninput = (e) => $("holdVal").textContent = e.target.value;
+$("hold").onchange = (e) => send("hold=" + e.target.value);
+$("mode").onchange = (e) => send("mode=" + e.target.value);
+$("axis").onchange = (e) => send("axis=" + e.target.value);
+</script>
+</body>
+</html>
