@@ -67,7 +67,7 @@ Vibration Motor module
    - ถ้าอัปโหลดไม่ได้: กดปุ่ม **BOOT** ค้างไว้ → กด **RESET** หนึ่งครั้ง → ปล่อย BOOT แล้วกด Upload ใหม่
 7. เปิด Serial Monitor (115200) จะเห็นค่ามุมแบบเรียลไทม์
 
-ไม่ต้องติดตั้ง library เพิ่ม (ใช้เฉพาะ Wire, Preferences, BLE ที่มากับ ESP32 core)
+ต้องใช้ **ESP32 core เวอร์ชัน 4.0 ขึ้นไป** (ถ้ามีเวอร์ชัน 3.x อยู่ ให้กด Update ใน Boards Manager) — ไม่ต้องติดตั้ง library เพิ่ม (ใช้ Wire, Preferences, BLE ที่มากับ core)
 
 ## การใช้งาน
 

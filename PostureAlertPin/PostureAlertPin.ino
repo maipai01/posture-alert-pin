@@ -20,13 +20,15 @@
 #include <Arduino.h>
 #include <Wire.h>
 #include <Preferences.h>
-#include <BLEDevice.h>
-#include <BLEServer.h>
-#include <BLE2902.h>
+#include <BLE.h>
 #include <math.h>
 
 #include "config.h"
 #include "Mpu6050.h"
+
+#if !defined(ESP_ARDUINO_VERSION_MAJOR) || ESP_ARDUINO_VERSION_MAJOR < 4
+#error "ต้องใช้ ESP32 Arduino core เวอร์ชัน 4.0 ขึ้นไป (Tools > Board > Boards Manager > esp32 > Update)"
+#endif
 
 // ---------------------------------------------------------------------
 // Types & globals
@@ -61,9 +63,9 @@ static uint32_t alertCount = 0;
 static bool serialLog = true;
 
 // BLE
-static BLECharacteristic *chLive = nullptr;
-static BLECharacteristic *chConfig = nullptr;
-static volatile bool bleConnected = false;
+static BLECharacteristic chLive;
+static BLECharacteristic chConfig;
+static bool bleReady = false;
 static QueueHandle_t cmdQueue;
 struct CmdMsg { char text[64]; };
 
@@ -173,9 +175,7 @@ static String liveCsv() {
 }
 
 static void publishConfig() {
-  if (!chConfig) return;
-  String s = configJson();
-  chConfig->setValue((uint8_t *)s.c_str(), s.length());
+  if (bleReady) chConfig.setValue(configJson());
 }
 
 static void printStatus() {
@@ -324,44 +324,41 @@ static void handleCommand(String cmd) {
   }
 }
 
-class CommandCallbacks : public BLECharacteristicCallbacks {
-  void onWrite(BLECharacteristic *c) override {
-    CmdMsg msg = {};
-    strncpy(msg.text, c->getValue().c_str(), sizeof(msg.text) - 1);
-    xQueueSend(cmdQueue, &msg, 0);  // ประมวลผลใน loop() เพื่อไม่ block BLE stack
-  }
-};
-
-class ServerCallbacks : public BLEServerCallbacks {
-  void onConnect(BLEServer *) override { bleConnected = true; }
-  void onDisconnect(BLEServer *s) override {
-    bleConnected = false;
-    s->getAdvertising()->start();
-  }
-};
-
 static void setupBle() {
-  BLEDevice::init(BLE_DEVICE_NAME);
-  BLEServer *server = BLEDevice::createServer();
-  server->setCallbacks(new ServerCallbacks());
-  BLEService *svc = server->createService(BLE_SERVICE_UUID);
+  BTStatus st = BLE.begin(BLE_DEVICE_NAME);
+  if (!st) {
+    Serial.printf("BLE init failed (%s)\n", st.toString());
+    return;
+  }
+  BLEServer server = BLE.createServer();
+  server.onDisconnect([](BLEServer, const BLEConnInfo &, uint8_t) { BLE.startAdvertising(); });
 
-  chLive = svc->createCharacteristic(BLE_STATUS_UUID,
-                                     BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY);
-  chLive->addDescriptor(new BLE2902());
+  const BLEUUID svcUuid(BLE_SERVICE_UUID);
+  BLEService svc = server.createService(svcUuid);
 
-  chConfig = svc->createCharacteristic(BLE_CONFIG_UUID, BLECharacteristic::PROPERTY_READ);
+  chLive = svc.createCharacteristic(BLEUUID(BLE_STATUS_UUID), BLEProperty::Read | BLEProperty::Notify,
+                                    BLEPermission::ReadOpen);
+  chConfig = svc.createCharacteristic(BLEUUID(BLE_CONFIG_UUID), BLEProperty::Read, BLEPermission::ReadOpen);
 
-  BLECharacteristic *chCmd = svc->createCharacteristic(
-      BLE_COMMAND_UUID, BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
-  chCmd->setCallbacks(new CommandCallbacks());
+  BLECharacteristic chCmd = svc.createCharacteristic(
+      BLEUUID(BLE_COMMAND_UUID), BLEProperty::Write | BLEProperty::WriteNR, BLEPermission::WriteOpen);
+  chCmd.onWrite([](BLECharacteristic &c, const BLEConnInfo &) {
+    CmdMsg msg = {};
+    strncpy(msg.text, c.getStringValue().c_str(), sizeof(msg.text) - 1);
+    xQueueSend(cmdQueue, &msg, 0);  // ประมวลผลใน loop() เพื่อไม่ block BLE stack
+  });
 
-  svc->start();
-  BLEAdvertising *adv = BLEDevice::getAdvertising();
-  adv->addServiceUUID(BLE_SERVICE_UUID);
-  adv->setScanResponse(true);
-  BLEDevice::startAdvertising();
+  st = server.start();
+  if (!st) {
+    Serial.printf("BLE server start failed (%s)\n", st.toString());
+    return;
+  }
+  BLEAdvertising adv = BLE.getAdvertising();
+  adv.addServiceUUID(svcUuid);
+  adv.start();
+  bleReady = true;
   publishConfig();
+  Serial.println("BLE advertising as " BLE_DEVICE_NAME);
 }
 
 // ---------------------------------------------------------------------
@@ -545,10 +542,9 @@ void loop() {
   if (now - lastStatusMs >= STATUS_PERIOD_MS) {
     lastStatusMs = now;
     if (serialLog) printStatus();
-    if (chLive) {
-      String s = liveCsv();
-      chLive->setValue((uint8_t *)s.c_str(), s.length());
-      if (bleConnected) chLive->notify();
+    if (bleReady) {
+      chLive.setValue(liveCsv());
+      if (chLive.getSubscribedCount() > 0) chLive.notify();
     }
   }
 
