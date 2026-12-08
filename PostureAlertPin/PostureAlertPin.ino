@@ -18,6 +18,12 @@
 // =====================================================================
 
 #include <Arduino.h>
+
+// เช็กเวอร์ชันก่อน include BLE.h (BLE.h มีเฉพาะใน core 4.x)
+#if !defined(ESP_ARDUINO_VERSION_MAJOR) || ESP_ARDUINO_VERSION_MAJOR < 4
+#error "ต้องใช้ ESP32 Arduino core เวอร์ชัน 4.0 ขึ้นไป (Tools > Board > Boards Manager > esp32 > Update)"
+#endif
+
 #include <Wire.h>
 #include <Preferences.h>
 #include <BLE.h>
@@ -25,10 +31,6 @@
 
 #include "config.h"
 #include "Mpu6050.h"
-
-#if !defined(ESP_ARDUINO_VERSION_MAJOR) || ESP_ARDUINO_VERSION_MAJOR < 4
-#error "ต้องใช้ ESP32 Arduino core เวอร์ชัน 4.0 ขึ้นไป (Tools > Board > Boards Manager > esp32 > Update)"
-#endif
 
 // ---------------------------------------------------------------------
 // Types & globals
