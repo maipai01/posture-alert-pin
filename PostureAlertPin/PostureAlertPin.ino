@@ -130,6 +130,12 @@ static void loadSettings() {
   if (prefs.getBytesLength("cfg") == sizeof(cfg)) {
     prefs.getBytes("cfg", &cfg, sizeof(cfg));
   }
+  // เครื่องที่เคยบันทึกค่าไว้ก่อนเปลี่ยนแกนเริ่มต้น: ย้ายไปใช้แกนใหม่ครั้งเดียว (ค่า calibrate ยังอยู่)
+  if (prefs.getUChar("axisv", 0) < 1) {
+    cfg.sideAxis = DEFAULT_SIDE_AXIS;
+    prefs.putUChar("axisv", 1);
+    saveSettings();
+  }
 }
 
 // สร้างแกน "ด้านข้าง" และ "ด้านหน้า" ของลำตัวจากทิศ up ที่ calibrate ไว้
