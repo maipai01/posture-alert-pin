@@ -405,8 +405,12 @@ static void updateOrientation(const Vec3 &a, const Vec3 &gRaw, float dt) {
   }
 
   float u = dot(gEst, cfg.up);
-  latDeg = atan2f(dot(gEst, sideAx), u) * RAD2DEG;
-  fwdDeg = atan2f(dot(gEst, fwdAx), u) * RAD2DEG;
+  float s = dot(gEst, sideAx);
+  float f = dot(gEst, fwdAx);
+  // มุมเอียงข้างวัดเทียบกับระนาบ up-fwd (ไม่ใช่เทียบกับ up อย่างเดียว)
+  // เดิมใช้ atan2(s, u): ตอนก้ม/เงยมาก u เข้าใกล้ 0 มุมข้างเลยพุ่งสูงทั้งที่ตัวไม่ได้เอียง
+  latDeg = atan2f(s, sqrtf(u * u + f * f)) * RAD2DEG;
+  fwdDeg = atan2f(f, sqrtf(u * u + s * s)) * RAD2DEG;
   tiltDeg = acosf(constrain(u, -1.0f, 1.0f)) * RAD2DEG;
 }
 
