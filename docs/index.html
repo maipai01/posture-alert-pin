@@ -3,99 +3,167 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>เที่ยงตรง Posture Alert Pin</title>
+<title>เที่ยงตรง · Posture Alert Pin</title>
 <style>
-  :root { --bg:#f6f5f1; --ink:#1d2a33; --mute:#6b7780; --ok:#2f8f5b; --warn:#d08a1c; --bad:#c8412f; --card:#fff; --line:#e3e0d8; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:"Sarabun","Noto Sans Thai",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
-  main { max-width:480px; margin:0 auto; padding:20px 16px 40px; }
-  h1 { font-size:1.3rem; margin:0 0 4px; }
-  p.sub { margin:0 0 16px; color:var(--mute); font-size:.9rem; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:12px; }
-  button { font:inherit; border:1px solid var(--line); background:#fff; border-radius:10px; padding:10px 14px; cursor:pointer; }
-  button.primary { background:var(--ink); color:#fff; border-color:var(--ink); }
-  button:disabled { opacity:.4; cursor:default; }
-  .row { display:flex; gap:8px; flex-wrap:wrap; }
-  .row > * { flex:1; }
-  #state { font-size:1.4rem; font-weight:700; text-align:center; margin:4px 0 0; }
-  #detail { text-align:center; color:var(--mute); font-size:.9rem; }
-  svg { width:100%; height:auto; display:block; }
-  label { display:block; font-size:.9rem; margin:10px 0 4px; }
-  input[type=range] { width:100%; }
-  .val { float:right; font-weight:700; }
-  select { font:inherit; width:100%; padding:8px; border-radius:8px; border:1px solid var(--line); }
-  #log { font-family:ui-monospace,monospace; font-size:.75rem; color:var(--mute); white-space:pre-wrap; max-height:120px; overflow:auto; }
-  .note { font-size:.8rem; color:var(--mute); }
+  * { box-sizing:border-box }
+  body { margin:0; background:#eff5f4; color:#15383b; font:16px/1.55 "Noto Sans Thai","Leelawadee UI",Tahoma,sans-serif }
+  main { max-width:1000px; margin:auto; padding:clamp(18px,5vw,64px) 24px }
+  header,.brand,button,.line,.actions,.count,.field { display:flex; align-items:center; gap:10px }
+  header,.line,.count,.field { justify-content:space-between }
+  header { margin-bottom:24px }
+  h1,h2,p { margin:0 }
+  h1 { font-size:25px; line-height:1.25 }
+  h2 { font-size:20px }
+  .logo { background:#066b62; color:white; width:48px; height:48px; border-radius:15px; padding:8px }
+  small,.note,details { color:#536e70; font-size:14px }
+  button,input,select { font:inherit; color:inherit; border:1px solid #b7cecc; border-radius:10px; background:white; min-height:46px; padding:9px 12px }
+  button,summary,select { cursor:pointer }
+  button { justify-content:center; font-weight:600; color:#06685e }
+  button svg,h2 svg { width:21px; height:21px }
+  h2 svg { vertical-align:middle; margin-right:9px; color:#07776a }
+  button:hover:enabled { background:#e1f5ef }
+  #btnConnect { background:#066b62; color:white; border:none; padding-inline:20px }
+  #btnConnect:hover:enabled { background:#08524c }
+  :disabled { background:#f2f6f6; color:#607879; cursor:default; opacity:1 }
+  :focus-visible { outline:3px solid #13a893; outline-offset:3px }
+  article { display:grid; grid-template-columns:1fr 1fr; background:white; border:1px solid #dae6e4; border-radius:24px; overflow:hidden; box-shadow:0 12px 36px #123f3e0a }
+  section { padding:clamp(22px,3vw,34px) }
+  .meter { background:#103c40; color:white; text-align:center; display:flex; flex-direction:column }
+  .line { font-size:15px; font-weight:600 }
+  #connection { font-size:13px; color:#d2e6e5; font-weight:400 }
+  #connection:before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:#aac0c2; margin-right:7px }
+  #connection.online:before { background:#65efbd }
+  .dial { width:100%; max-width:375px; margin:auto; display:block }
+  #angle { font:600 46px/1.15 system-ui; margin-top:-12px }
+  #state { font-weight:bold; font-size:21px; margin-top:5px }
+  #detail,.count { color:#c0dad9; font-size:14px }
+  .count { margin-top:26px; padding-top:18px; border-top:1px solid #396064 }
+  .count b { color:white; font-size:19px }
+  .field { margin-top:20px; font-weight:600 }
+  .field small { display:block; font-weight:400 }
+  .unit { position:relative; flex:none }
+  .unit span { position:absolute; top:50%; right:12px; transform:translateY(-50%); font-size:14px; color:#526e70; pointer-events:none; font-weight:400 }
+  input { width:126px; padding-right:56px; font-size:19px; appearance:textfield; -moz-appearance:textfield }
+  input::-webkit-inner-spin-button { appearance:none }
+  input:invalid { border-color:#bc442b }
+  .error,#support { color:#a23721; font-size:14px }
+  .error:empty,#support:empty,#log:empty { display:none }
+  .select { display:block; margin:18px 0 6px; font-weight:600 }
+  select { width:100% }
+  #feedback { margin-top:16px; color:#066b62; font-size:14px }
+  #support { margin-bottom:16px }
+  aside { padding:20px 4px }
+  .actions { margin-bottom:10px }
+  details { margin-top:12px }
+  details p { margin-top:8px; max-width:65ch }
+  #log { white-space:pre-wrap; overflow:auto; max-height:120px; overflow-wrap:anywhere; font-size:13px; margin-top:14px }
+  @media(max-width:740px) {
+    main { max-width:500px; padding:18px 14px }
+    header { margin-bottom:16px }
+    article { grid-template-columns:1fr; border-radius:18px }
+    section { padding:20px }
+    .dial { max-width:270px; margin:4px auto }
+    #angle { font-size:36px }
+    .count { margin-top:16px; padding-top:12px }
+    .logo { width:39px; height:39px }
+    h1 { font-size:21px }
+    .brand small { font-size:12px }
+    button,#btnConnect { padding-inline:10px; font-size:14px; gap:5px }
+    .actions button { flex:1 }
+    .field { font-size:15px }
+    input { width:111px }
+  }
+  @media(max-width:365px) {
+    header { flex-wrap:wrap }
+    #btnConnect { width:100% }
+    .actions { flex-wrap:wrap }
+    .actions button { flex-basis:130px }
+  }
 </style>
 </head>
 <body>
 <main>
-  <h1>เที่ยงตรง Posture Alert Pin</h1>
-  <p class="sub">หน้าควบคุมผ่าน Bluetooth (ใช้ Chrome บน Android / Windows / Mac)</p>
-
-  <div class="card">
-    <div class="row">
-      <button id="btnConnect" class="primary">เชื่อมต่ออุปกรณ์</button>
+  <header>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true">
+        <circle cx="16" cy="6" r="3" fill="#7df2c6" stroke="none"/>
+        <path d="M16 13v14M5 22v-5q0-4 4-4h14q4 0 4 4v5"/>
+      </svg>
+      <div><h1>เที่ยงตรง</h1><small lang="en">Posture Alert Pin</small></div>
     </div>
-    <p class="note" id="support"></p>
-  </div>
-
-  <div class="card">
-    <svg viewBox="0 0 200 120" aria-label="มุมเอียงซ้าย-ขวา">
-      <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="#e3e0d8" stroke-width="14" stroke-linecap="round"/>
-      <path id="zone" fill="none" stroke="#cfe8d9" stroke-width="14"/>
-      <line id="needle" x1="100" y1="100" x2="100" y2="28" stroke="#1d2a33" stroke-width="4" stroke-linecap="round"/>
-      <circle cx="100" cy="100" r="6" fill="#1d2a33"/>
-      <text x="14" y="117" font-size="9" fill="#6b7780">-90°</text>
-      <text x="170" y="117" font-size="9" fill="#6b7780">+90°</text>
-      <text id="angle" x="100" y="80" font-size="18" text-anchor="middle" font-weight="700" fill="#1d2a33">--</text>
-    </svg>
-    <p id="state">ยังไม่เชื่อมต่อ</p>
-    <p id="detail">&nbsp;</p>
-  </div>
-
-  <div class="card">
-    <div class="row">
-      <button data-cmd="cal" disabled>Calibrate ท่าตรง</button>
-      <button data-cmd="test" disabled>ทดสอบสั่น</button>
+    <button id="btnConnect">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 6l13 12-6 4V2l6 4L5 18"/></svg>
+      <span id="connectText">เชื่อมต่ออุปกรณ์</span>
+    </button>
+  </header>
+  <p id="support" role="alert"></p>
+  <article>
+    <section class="meter">
+      <div class="line">มุมเอียงซ้าย–ขวา<span id="connection" role="status">ยังไม่เชื่อมต่อ</span></div>
+      <svg class="dial" viewBox="0 -5 200 126" aria-hidden="true">
+        <g fill="none" stroke-width="10">
+          <path d="M20 100 A80 80 0 0 1 180 100" stroke="#386367" stroke-linecap="round"/>
+          <path id="zone" stroke="#61eabe"/>
+        </g>
+        <g id="ticks" stroke="#9cbbbc"/>
+        <line id="needle" x1="100" y1="100" x2="100" y2="28" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="100" cy="100" r="5" fill="#103c40" stroke="white" stroke-width="2.5"/>
+        <g font-size="8" fill="#d2e6e5" text-anchor="middle">
+          <text x="20" y="116">−90°</text><text x="100" y="7">0°</text><text x="180" y="116">+90°</text>
+        </g>
+      </svg>
+      <p id="angle">—°</p>
+      <p id="state">รอเชื่อมต่อ</p>
+      <p id="detail">เปิด Bluetooth แล้วกดเชื่อมต่ออุปกรณ์</p>
+      <div class="count">แจ้งเตือนตั้งแต่เปิดเครื่อง <b><span id="alerts">—</span> ครั้ง</b></div>
+    </section>
+    <section>
+      <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>ตั้งค่าการแจ้งเตือน</h2>
+      <div class="field">
+        <label for="th">มุมเอียงที่แจ้งเตือน<small>3–45 องศา</small></label>
+        <div class="unit"><input id="th" type="number" inputmode="decimal" min="3" max="45" step="0.1" value="15" required disabled aria-describedby="thError"><span>องศา</span></div>
+      </div>
+      <p class="error" id="thError" role="alert"></p>
+      <div class="field">
+        <label for="hold">เวลาที่เอียงค้างก่อนเตือน<small>1–600 วินาที</small></label>
+        <div class="unit"><input id="hold" type="number" inputmode="numeric" min="1" max="600" step="1" value="30" required disabled aria-describedby="holdError"><span>วินาที</span></div>
+      </div>
+      <p class="error" id="holdError" role="alert"></p>
+      <label class="select" for="mode">ทิศทางที่ตรวจจับ</label>
+      <select id="mode" disabled>
+        <option value="lat">ซ้าย–ขวาเท่านั้น</option>
+        <option value="all">ทุกทิศทาง</option>
+      </select>
+      <label class="select" for="axis">แกนเซนเซอร์ที่ชี้ไปด้านข้างลำตัว</label>
+      <select id="axis" disabled>
+        <option value="x">X</option><option value="y" selected>Y</option><option value="z">Z</option>
+      </select>
+      <p id="feedback" role="status">เชื่อมต่ออุปกรณ์เพื่อปรับการตั้งค่า</p>
+    </section>
+  </article>
+  <aside>
+    <div class="actions">
+      <button data-cmd="cal" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>ตั้งค่าท่าตรง</button>
+      <button data-cmd="test" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 7v10M1 10v4M20 7v10m3-7v4"/></svg>ทดสอบสั่น</button>
     </div>
-    <div class="row" style="margin-top:8px">
-      <button data-cmd="pause=10" disabled>พัก 10 นาที</button>
-      <button data-cmd="resume" disabled>กลับมาเตือน</button>
-    </div>
-    <p class="note">Calibrate: ให้ผู้ป่วยนั่ง/ยืนตัวตรงนิ่งๆ ก่อนกด เครื่องจะสั่น 1 ครั้ง (เริ่ม) และ 2 ครั้ง (สำเร็จ) ถ้าสั่นยาว 3 ครั้งแปลว่าขยับมากเกินไป ให้ลองใหม่</p>
-  </div>
-
-  <div class="card">
-    <label>มุมเอียงที่แจ้งเตือน <span class="val"><span id="thVal">15</span>°</span></label>
-    <input id="th" type="range" min="3" max="45" step="1" value="15" disabled>
-    <label>เวลาที่เอียงค้างก่อนเตือน <span class="val"><span id="holdVal">30</span> วินาที</span></label>
-    <input id="hold" type="range" min="5" max="120" step="5" value="30" disabled>
-    <label>ทิศที่ตรวจจับ</label>
-    <select id="mode" disabled>
-      <option value="lat">ซ้าย-ขวาเท่านั้น (lateropulsion)</option>
-      <option value="all">ทุกทิศทาง</option>
-    </select>
-    <label>แกนของเซนเซอร์ที่ชี้ไปด้านข้างลำตัว</label>
-    <select id="axis" disabled>
-      <option value="x">X</option><option value="y">Y</option><option value="z">Z</option>
-    </select>
-    <p class="note">จำนวนครั้งที่เตือนตั้งแต่เปิดเครื่อง: <b id="alerts">-</b></p>
-  </div>
-
-  <div class="card"><div id="log"></div></div>
+    <p class="note">นั่งหรือยืนตัวตรงนิ่ง ๆ ก่อนกดตั้งค่าท่าตรง</p>
+    <details><summary>วิธีตั้งค่าท่าตรงและสัญญาณสั่น</summary>
+      <p>เครื่องจะสั่น 1 ครั้งเมื่อเริ่ม ให้อยู่นิ่งจนเครื่องสั่น 2 ครั้งเพื่อยืนยันว่าตั้งค่าสำเร็จ หากสั่นยาว 3 ครั้ง ให้ลองใหม่โดยขยับตัวให้น้อยลง</p>
+    </details>
+    <details><summary>วิธีเชื่อมต่อ Bluetooth</summary><p>เปิดหน้านี้ใน Chrome บน Android, Windows หรือ Mac เปิด Bluetooth แล้วกดเชื่อมต่ออุปกรณ์และเลือกชื่อเครื่อง</p></details>
+    <div class="note" id="log"></div>
+  </aside>
 </main>
-
 <script>
 const SVC   = "6e400001-7a1e-4b8e-9c3a-5054504e0001";
 const LIVE  = "6e400002-7a1e-4b8e-9c3a-5054504e0001";
 const CMD   = "6e400003-7a1e-4b8e-9c3a-5054504e0001";
 const CONF  = "6e400004-7a1e-4b8e-9c3a-5054504e0001";
 const STATES = [
-  ["ตัวตรง", "#2f8f5b"], ["กำลังเอียง", "#d08a1c"], ["กำลังเตือน (สั่น)", "#c8412f"],
-  ["พักการเตือน", "#6b7780"], ["ยังไม่ได้ calibrate", "#6b7780"],
+  ["ตัวตรง", "#70efc4"], ["กำลังเอียง", "#ffd27a"], ["กำลังเตือน (สั่น)", "#ffad99"],
+  ["พักการเตือน", "#d2e6e5"], ["ยังไม่ได้ตั้งค่าท่าตรง", "#d2e6e5"],
 ];
-let chCmd, chConf, threshold = 15;
+let device, threshold = 15, lastState;
 const $ = (id) => document.getElementById(id);
 const log = (t) => { $("log").textContent = new Date().toLocaleTimeString() + "  " + t + "\n" + $("log").textContent; };
 
@@ -116,6 +184,8 @@ drawZone();
 
 function onLive(text) {
   const [lat, fwd, st, sec] = text.split(",").map(Number);
+  if (st === 2 && lastState !== 2) enqueueRefresh();
+  lastState = st;
   const clamped = Math.max(-90, Math.min(90, lat));
   const [x, y] = polar(clamped, 72);
   $("needle").setAttribute("x2", x); $("needle").setAttribute("y2", y);
@@ -127,56 +197,149 @@ function onLive(text) {
     (st === 1 || st === 2) ? `เอียงมาแล้ว ${sec} วินาที · ก้ม/เงย ${fwd}°` : `ก้ม/เงย ${fwd}°`;
 }
 
-async function readConfig() {
-  try {
-    const v = await chConf.readValue();
-    const c = JSON.parse(new TextDecoder().decode(v));
-    threshold = c.th; drawZone();
-    $("th").value = c.th; $("thVal").textContent = c.th;
-    $("hold").value = c.hold; $("holdVal").textContent = c.hold;
-    $("mode").value = c.mode; $("axis").value = c.axis;
-    $("alerts").textContent = c.alerts;
-    if (!c.imu) log("⚠ ไม่พบเซนเซอร์ MPU6050 ตรวจสอบการต่อสาย");
-  } catch (e) { log("อ่านการตั้งค่าไม่ได้: " + e.message); }
+
+for (let deg = -90; deg <= 90; deg += 5) {
+  const tick = document.createElementNS("http://www.w3.org/2000/svg", "line");
+  const [x1, y1] = polar(deg, 70);
+  const [x2, y2] = polar(deg, deg % 15 ? 67 : 63);
+  for (const [key, value] of Object.entries({x1,y1,x2,y2})) tick.setAttribute(key, value);
+  $("ticks").append(tick);
 }
 
-async function send(cmd) {
-  if (!chCmd) return;
-  log("> " + cmd);
-  await chCmd.writeValue(new TextEncoder().encode(cmd));
-  setTimeout(readConfig, cmd === "cal" ? 3500 : 400);
+const fields = ["th", "hold", "mode", "axis"];
+const hint = "บันทึกอัตโนมัติเมื่อออกจากช่องหรือกด Enter";
+function setEnabled(on) {
+  document.querySelectorAll("button[data-cmd], input, select").forEach(el => el.disabled = !on);
+}
+
+async function readConfig(session) {
+  const data = await session.conf.readValue();
+  if (session !== device) return;
+  const config = JSON.parse(new TextDecoder().decode(data));
+  session.config = config;
+  threshold = config.th;
+  drawZone();
+  $("alerts").textContent = config.alerts;
+  $("support").textContent = config.imu ? "" : "ไม่พบเซนเซอร์ MPU6050 โปรดตรวจสอบการต่อสาย";
+  return config;
+}
+
+// Serialize GATT operations. Only populate all the fields on initial connection.
+function enqueueRefresh() {
+  const session = device;
+  if (!session?.config) return;
+  session.queue = session.queue.then(() => {
+    if (session === device) return readConfig(session);
+  }).catch(e => log("อ่านจำนวนครั้งที่เตือนไม่สำเร็จ " + e.message));
+}
+
+function send(cmd, field, value) {
+  const session = device;
+  if (!session?.config) return;
+  $("feedback").textContent = field ? "กำลังบันทึก…" : "กำลังส่งคำสั่ง…";
+  session.queue = session.queue.then(async () => {
+    if (session !== device) return;
+    await session.cmd.writeValue(new TextEncoder().encode(cmd));
+    await new Promise(resolve => setTimeout(resolve, cmd === "cal" ? 3500 : 400));
+    if (session !== device) return;
+    const config = await readConfig(session);
+    if (!config) return;
+    if (field && String(config[field]) !== value) throw new Error("อุปกรณ์ยังไม่ยืนยันค่า");
+    $("feedback").textContent = field ? "บันทึกแล้ว" : "ส่งคำสั่งแล้ว";
+  }).catch(e => {
+    if (session !== device) return;
+    if (field && $(field).value === value) $(field).value = session.config[field];
+    $("feedback").textContent = "ส่งไม่สำเร็จ โปรดลองอีกครั้ง";
+    log(e.message);
+  });
+}
+
+function resetConnection() {
+  device = undefined;
+  lastState = undefined;
+  setEnabled(false);
+  $("btnConnect").disabled = false;
+  $("connectText").textContent = "เชื่อมต่ออุปกรณ์";
+  $("connection").classList.remove("online");
+  $("connection").textContent = "ยังไม่เชื่อมต่อ";
+  $("angle").textContent = "—°";
+  $("alerts").textContent = "—";
+  $("needle").setAttribute("x2", 100);
+  $("needle").setAttribute("y2", 28);
+  $("state").textContent = "รอเชื่อมต่อ";
+  $("state").style.color = "";
+  $("detail").textContent = "เปิด Bluetooth แล้วกดเชื่อมต่ออุปกรณ์";
+  $("feedback").textContent = "เชื่อมต่ออุปกรณ์เพื่อปรับการตั้งค่า";
+  $("support").textContent = $("thError").textContent = $("holdError").textContent = "";
 }
 
 $("btnConnect").onclick = async () => {
+  if (device) return device.dev.gatt.disconnect();
+  $("btnConnect").disabled = true;
+  $("connectText").textContent = "กำลังเชื่อมต่อ…";
+  const session = { queue: Promise.resolve() };
+  device = session;
   try {
     const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [SVC] }] });
+    session.dev = dev;
     dev.addEventListener("gattserverdisconnected", () => {
-      log("ตัดการเชื่อมต่อแล้ว"); $("state").textContent = "ยังไม่เชื่อมต่อ"; setEnabled(false);
-    });
+      if (session === device) resetConnection();
+    }, {once:true});
     const server = await dev.gatt.connect();
     const svc = await server.getPrimaryService(SVC);
-    chCmd = await svc.getCharacteristic(CMD);
-    chConf = await svc.getCharacteristic(CONF);
-    const chLive = await svc.getCharacteristic(LIVE);
-    chLive.addEventListener("characteristicvaluechanged",
-      (e) => onLive(new TextDecoder().decode(e.target.value)));
-    await chLive.startNotifications();
-    log("เชื่อมต่อกับ " + (dev.name || "อุปกรณ์") + " แล้ว");
+    session.cmd = await svc.getCharacteristic(CMD);
+    session.conf = await svc.getCharacteristic(CONF);
+    const live = await svc.getCharacteristic(LIVE);
+    if (!await readConfig(session)) return;
+    for (const id of fields) $(id).value = session.config[id];
+    $("state").textContent = "รอข้อมูล";
+    $("detail").textContent = "";
+    live.addEventListener("characteristicvaluechanged", e => {
+      if (device === session) onLive(new TextDecoder().decode(e.target.value));
+    });
+    await live.startNotifications();
+    if (device !== session) return;
+    $("connection").classList.add("online");
+    $("connection").textContent = "เชื่อมต่อแล้ว";
+    $("connectText").textContent = "ตัดการเชื่อมต่อ";
+    $("btnConnect").disabled = false;
+    $("feedback").textContent = hint;
     setEnabled(true);
-    await readConfig();
-  } catch (e) { log("เชื่อมต่อไม่สำเร็จ: " + e.message); }
+  } catch (e) {
+    if (device !== session) return;
+    resetConnection();
+    session.dev?.gatt.disconnect();
+    if (e.name !== "NotFoundError") $("support").textContent = "เชื่อมต่อไม่สำเร็จ " + e.message;
+  }
 };
 
-function setEnabled(on) {
-  document.querySelectorAll("button[data-cmd], input, select").forEach((el) => el.disabled = !on);
+document.querySelectorAll("button[data-cmd]").forEach(b => b.onclick = () => send(b.dataset.cmd));
+for (const id of fields) {
+  const field = $(id);
+  if (field.type === "number") {
+    field.onkeydown = e => { if (e.key === "Enter") field.blur(); };
+    field.oninput = () => {
+      $(id + "Error").textContent = "";
+      $("feedback").textContent = hint;
+    };
+    field.onblur = () => {
+      $(id + "Error").textContent = "";
+      if (!field.validity.valid && !field.disabled) {
+        $(id + "Error").textContent = id === "th"
+          ? "กรอก 3–45 องศา ใช้ทศนิยมได้ 1 ตำแหน่ง"
+          : "กรอกจำนวนเต็ม 1–600 วินาที";
+      }
+    };
+  }
+  field.onchange = () => {
+    if (!field.validity.valid) {
+      field.onblur?.();
+      return;
+    }
+    const value = field.type === "number" ? String(field.valueAsNumber) : field.value;
+    send(id + "=" + value, id, value);
+  };
 }
-document.querySelectorAll("button[data-cmd]").forEach((b) => b.onclick = () => send(b.dataset.cmd));
-$("th").oninput = (e) => { $("thVal").textContent = e.target.value; threshold = +e.target.value; drawZone(); };
-$("th").onchange = (e) => send("th=" + e.target.value);
-$("hold").oninput = (e) => $("holdVal").textContent = e.target.value;
-$("hold").onchange = (e) => send("hold=" + e.target.value);
-$("mode").onchange = (e) => send("mode=" + e.target.value);
-$("axis").onchange = (e) => send("axis=" + e.target.value);
 </script>
 </body>
 </html>
