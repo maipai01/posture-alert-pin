@@ -314,6 +314,10 @@ static void handleCommand(String cmd) {
   } else if (key == "status") {
     printStatus();
     Serial.println(configJson());
+  } else if (key == "clearalerts") {
+    alertCount = 0;
+    publishConfig();
+    Serial.println(configJson());
   } else if (key == "reset") {
     loadDefaults();
     changed = true;
@@ -321,7 +325,7 @@ static void handleCommand(String cmd) {
     motor(false);
   } else {
     Serial.println("commands: cal | th=<deg> | hold=<sec> | mode=lat|all | axis=x|y|z | "
-                   "pause[=<min>] | resume | test | log=0|1 | status | reset");
+                   "pause[=<min>] | resume | test | log=0|1 | status | clearalerts | reset");
     return;
   }
 

@@ -37,8 +37,13 @@
   #angle { font:600 46px/1.15 system-ui; margin-top:-12px }
   #state { font-weight:bold; font-size:21px; margin-top:5px }
   #detail,.count { color:#c0dad9; font-size:14px }
-  .count { margin-top:26px; padding-top:18px; border-top:1px solid #396064 }
-  .count b { color:white; font-size:19px }
+  .count { margin-top:26px; padding-top:18px; border-top:1px solid #396064; flex-wrap:wrap }
+  .count b { color:white; font-size:19px; margin-left:auto }
+  #clearAlerts { background:transparent; color:#90f5d4; border-color:#639a95; min-height:44px; padding:6px 10px; gap:5px }
+  #clearAlerts:hover:enabled { background:#24565a }
+  #clearAlerts:disabled { color:#a0bcbb; border-color:#466f71 }
+  #countStatus { font-size:14px; color:#d2e6e5; text-align:right }
+  #countStatus:not(:empty) { margin-top:8px }
   .field { margin-top:20px; font-weight:600 }
   .field small { display:block; font-weight:400 }
   .unit { position:relative; flex:none }
@@ -115,7 +120,13 @@
       <p id="angle">—°</p>
       <p id="state">รอเชื่อมต่อ</p>
       <p id="detail">เปิด Bluetooth แล้วกดเชื่อมต่ออุปกรณ์</p>
-      <div class="count">แจ้งเตือนตั้งแต่เปิดเครื่อง <b><span id="alerts">—</span> ครั้ง</b></div>
+      <div class="count">
+        การแจ้งเตือน <b><span id="alerts">—</span> ครั้ง</b>
+        <button id="clearAlerts" aria-label="รีเซ็ตจำนวนครั้งที่แจ้งเตือน" disabled>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 2 8"/></svg>รีเซ็ต
+        </button>
+      </div>
+      <p id="countStatus" role="status"></p>
     </section>
     <section>
       <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>ตั้งค่าการแจ้งเตือน</h2>
@@ -210,6 +221,12 @@ const fields = ["th", "hold", "mode", "axis"];
 const hint = "บันทึกอัตโนมัติเมื่อออกจากช่องหรือกด Enter";
 function setEnabled(on) {
   document.querySelectorAll("button[data-cmd], input, select").forEach(el => el.disabled = !on);
+  if (device) device.ready = on;
+  updateResetButton();
+}
+
+function updateResetButton() {
+  $("clearAlerts").disabled = !device?.ready || device.clearing || !(device.config.alerts > 0);
 }
 
 async function readConfig(session) {
@@ -220,6 +237,8 @@ async function readConfig(session) {
   threshold = config.th;
   drawZone();
   $("alerts").textContent = config.alerts;
+  if (!session.clearing) $("countStatus").textContent = "";
+  updateResetButton();
   $("support").textContent = config.imu ? "" : "ไม่พบเซนเซอร์ MPU6050 โปรดตรวจสอบการต่อสาย";
   return config;
 }
@@ -233,17 +252,41 @@ function enqueueRefresh() {
   }).catch(e => log("อ่านจำนวนครั้งที่เตือนไม่สำเร็จ " + e.message));
 }
 
+async function writeAndRead(session, cmd) {
+  if (session !== device) return;
+  await session.cmd.writeValue(new TextEncoder().encode(cmd));
+  await new Promise(resolve => setTimeout(resolve, cmd === "cal" ? 3500 : 400));
+  if (session === device) return readConfig(session);
+}
+
+$("clearAlerts").onclick = () => {
+  const session = device;
+  if ($("clearAlerts").disabled || !confirm("รีเซ็ตจำนวนครั้งที่แจ้งเตือนเป็น 0 หรือไม่? การตั้งค่าและท่าตรงจะคงเดิม")) return;
+  session.clearing = true;
+  updateResetButton();
+  $("countStatus").textContent = "กำลังรีเซ็ต…";
+  session.queue = session.queue.then(async () => {
+    const config = await writeAndRead(session, "clearalerts");
+    if (!config || session !== device) return;
+    $("countStatus").textContent = config.alerts === 0
+      ? "รีเซ็ตแล้ว"
+      : "จำนวนยังไม่เป็นศูนย์ โปรดตรวจสอบว่าอัปเดตเฟิร์มแวร์แล้ว";
+  }).catch(() => {
+    if (session === device) $("countStatus").textContent = "ยืนยันการรีเซ็ตไม่ได้ โปรดเชื่อมต่อใหม่";
+  }).finally(() => {
+    if (session !== device) return;
+    session.clearing = false;
+    updateResetButton();
+  });
+};
+
 function send(cmd, field, value) {
   const session = device;
   if (!session?.config) return;
   $("feedback").textContent = field ? "กำลังบันทึก…" : "กำลังส่งคำสั่ง…";
   session.queue = session.queue.then(async () => {
-    if (session !== device) return;
-    await session.cmd.writeValue(new TextEncoder().encode(cmd));
-    await new Promise(resolve => setTimeout(resolve, cmd === "cal" ? 3500 : 400));
-    if (session !== device) return;
-    const config = await readConfig(session);
-    if (!config) return;
+    const config = await writeAndRead(session, cmd);
+    if (!config || session !== device) return;
     if (field && String(config[field]) !== value) throw new Error("อุปกรณ์ยังไม่ยืนยันค่า");
     $("feedback").textContent = field ? "บันทึกแล้ว" : "ส่งคำสั่งแล้ว";
   }).catch(e => {
@@ -264,6 +307,7 @@ function resetConnection() {
   $("connection").textContent = "ยังไม่เชื่อมต่อ";
   $("angle").textContent = "—°";
   $("alerts").textContent = "—";
+  $("countStatus").textContent = "";
   $("needle").setAttribute("x2", 100);
   $("needle").setAttribute("y2", 28);
   $("state").textContent = "รอเชื่อมต่อ";
