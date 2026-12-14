@@ -131,8 +131,8 @@
     <section>
       <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>ตั้งค่าการแจ้งเตือน</h2>
       <div class="field">
-        <label for="th">มุมเอียงที่แจ้งเตือน<small>3–45 องศา</small></label>
-        <div class="unit"><input id="th" type="number" inputmode="decimal" min="3" max="45" step="0.1" value="15" required disabled aria-describedby="thError"><span>องศา</span></div>
+        <label for="th">มุมเอียงที่แจ้งเตือน<small>1–99 องศา</small></label>
+        <div class="unit"><input id="th" type="number" inputmode="decimal" min="1" max="99" step="0.1" value="15" required disabled aria-describedby="thError"><span>องศา</span></div>
       </div>
       <p class="error" id="thError" role="alert"></p>
       <div class="field">
@@ -188,7 +188,7 @@ function polar(deg, r = 80) {
   return [100 + r * Math.cos(a), 100 + r * Math.sin(a)];
 }
 function drawZone() {
-  const [x1, y1] = polar(-threshold), [x2, y2] = polar(threshold);
+  const [x1, y1] = polar(-Math.min(threshold, 90)), [x2, y2] = polar(Math.min(threshold, 90));
   $("zone").setAttribute("d", `M${x1} ${y1} A80 80 0 0 1 ${x2} ${y2}`);
 }
 drawZone();
@@ -370,7 +370,7 @@ for (const id of fields) {
       $(id + "Error").textContent = "";
       if (!field.validity.valid && !field.disabled) {
         $(id + "Error").textContent = id === "th"
-          ? "กรอก 3–45 องศา ใช้ทศนิยมได้ 1 ตำแหน่ง"
+          ? "กรอก 1–99 องศา ใช้ทศนิยมได้ 1 ตำแหน่ง"
           : "กรอกจำนวนเต็ม 1–600 วินาที";
       }
     };

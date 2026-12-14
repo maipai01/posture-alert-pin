@@ -290,7 +290,7 @@ static void handleCommand(String cmd) {
   if (key == "cal") {
     calibrate();
   } else if (key == "th" && val.length()) {
-    cfg.thresholdDeg = constrain(val.toFloat(), 3.0f, 45.0f);
+    cfg.thresholdDeg = constrain(val.toFloat(), 1.0f, 99.0f);
     changed = true;
   } else if (key == "hold" && val.length()) {
     cfg.holdSec = constrain(val.toInt(), 1, 600);
@@ -432,7 +432,8 @@ static void updatePosture() {
 
   float metric = cfg.mode ? tiltDeg : fabsf(latDeg);
   bool over = metric >= cfg.thresholdDeg;
-  bool clearlyBack = metric < cfg.thresholdDeg - HYSTERESIS_DEG;
+  // threshold ต่ำ (1–5°) ใช้ hysteresis ครึ่งหนึ่งของ threshold ไม่งั้นค่ากลับมาตรงจะติดลบและเตือนไม่หยุด
+  bool clearlyBack = metric < cfg.thresholdDeg - min(HYSTERESIS_DEG, cfg.thresholdDeg * 0.5f);
 
   switch (state) {
     case ST_NOCAL:
