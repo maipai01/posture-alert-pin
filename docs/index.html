@@ -161,7 +161,7 @@
     <details><summary>วิธีตั้งค่าท่าตรงและสัญญาณสั่น</summary>
       <p>เครื่องจะสั่น 1 ครั้งเมื่อเริ่ม ให้อยู่นิ่งจนเครื่องสั่น 2 ครั้งเพื่อยืนยันว่าตั้งค่าสำเร็จ หากสั่นยาว 3 ครั้ง ให้ลองใหม่โดยขยับตัวให้น้อยลง</p>
     </details>
-    <details><summary>วิธีเชื่อมต่อ Bluetooth</summary><p>เปิดหน้านี้ใน Chrome บน Android, Windows หรือ Mac เปิด Bluetooth แล้วกดเชื่อมต่ออุปกรณ์และเลือกชื่อเครื่อง</p></details>
+    <details><summary>วิธีเชื่อมต่อ Bluetooth</summary><p>เปิดหน้านี้ใน Chrome บน Android, Windows หรือ Mac ส่วน iPhone/iPad ให้เปิดในแอป Bluefy (ฟรีบน App Store) เปิด Bluetooth แล้วกดเชื่อมต่ออุปกรณ์และเลือกชื่อเครื่อง</p></details>
     <div class="note" id="log"></div>
   </aside>
 </main>
@@ -179,7 +179,9 @@ const $ = (id) => document.getElementById(id);
 const log = (t) => { $("log").textContent = new Date().toLocaleTimeString() + "  " + t + "\n" + $("log").textContent; };
 
 if (!navigator.bluetooth) {
-  $("support").textContent = "เบราว์เซอร์นี้ไม่รองรับ Web Bluetooth (iPhone/Safari ใช้ไม่ได้) ให้ใช้ Chrome หรือแอป nRF Connect แทน";
+  $("support").textContent = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+    ? "iPhone/iPad: Safari และ Chrome ใช้ Bluetooth จากหน้าเว็บไม่ได้ ให้ติดตั้งแอป Bluefy (ฟรีบน App Store) แล้วเปิดลิงก์นี้ในแอป Bluefy"
+    : "เบราว์เซอร์นี้ไม่รองรับ Web Bluetooth ให้ใช้ Chrome หรือ Edge แทน";
   $("btnConnect").disabled = true;
 }
 

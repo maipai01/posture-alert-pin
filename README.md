@@ -100,10 +100,12 @@ LED สีฟ้าบนบอร์ด: กะพริบสั้นๆ ท�
 
 ### ปรับค่าผ่าน Bluetooth
 
-**หน้าเว็บควบคุม** (Chrome บน Android / Windows / Mac — iPhone ไม่รองรับ):
+**หน้าเว็บควบคุม** (Chrome/Edge บน Android / Windows / Mac):
 https://maipai01.github.io/posture-alert-pin/
 
 แสดงมุมเอียงแบบเรียลไทม์ ตั้งค่าท่าตรง และทดสอบสั่นได้ เมื่อเชื่อมต่อแล้วให้พิมพ์มุม (1–99 องศา) และเวลา (1–600 วินาที) ระบบจะบันทึกเมื่อออกจากช่องหรือกด Enter
+
+**iPhone / iPad:** Safari และ Chrome บน iOS ใช้ Bluetooth จากหน้าเว็บไม่ได้ (Apple บังคับทุก browser ใช้ engine ของ Safari) ให้ติดตั้งแอป **[Bluefy](https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055)** (ฟรี) แล้วเปิดลิงก์หน้าเว็บควบคุมด้านบนในแอป Bluefy ใช้งานได้เหมือนบน Chrome
 
 **หรือใช้แอป nRF Connect** (Android/iOS): เชื่อมต่ออุปกรณ์ชื่อ `PosturePin` แล้วเขียนข้อความ (UTF-8) ลง characteristic `6e400003-…`
 
