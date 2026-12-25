@@ -10,7 +10,8 @@
   main { max-width:1000px; margin:auto; padding:clamp(18px,5vw,64px) 24px }
   header,.brand,button,.line,.actions,.count,.field { display:flex; align-items:center; gap:10px }
   header,.line,.count,.field { justify-content:space-between }
-  header { margin-bottom:24px }
+  header { margin-bottom:24px; flex-wrap:wrap }
+  header .note { width:100%; text-align:right }
   h1,h2,p { margin:0 }
   h1 { font-size:25px; line-height:1.25 }
   h2 { font-size:20px }
@@ -58,7 +59,6 @@
   #feedback { margin-top:16px; color:#066b62; font-size:14px }
   #support { margin-bottom:16px }
   aside { padding:20px 4px }
-  .actions { margin-bottom:10px }
   details { margin-top:12px }
   details p { margin-top:8px; max-width:65ch }
   #log { white-space:pre-wrap; overflow:auto; max-height:120px; overflow-wrap:anywhere; font-size:13px; margin-top:14px }
@@ -74,15 +74,12 @@
     h1 { font-size:21px }
     .brand small { font-size:12px }
     button,#btnConnect { padding-inline:10px; font-size:14px; gap:5px }
-    .actions button { flex:1 }
+    .actions { width:100%; flex-wrap:wrap }
+    .actions button { flex:1 0 auto }
+    header .note { text-align:center }
+    aside button { width:100% }
     .field { font-size:15px }
     input { width:111px }
-  }
-  @media(max-width:365px) {
-    header { flex-wrap:wrap }
-    #btnConnect { width:100% }
-    .actions { flex-wrap:wrap }
-    .actions button { flex-basis:130px }
   }
 </style>
 </head>
@@ -96,10 +93,14 @@
       </svg>
       <div><h1>เที่ยงตรง</h1><small lang="en">Posture Alert Pin</small></div>
     </div>
-    <button id="btnConnect">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 6l13 12-6 4V2l6 4L5 18"/></svg>
-      <span id="connectText">เชื่อมต่ออุปกรณ์</span>
-    </button>
+    <div class="actions">
+      <button data-cmd="cal" aria-describedby="calHint" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>ตั้งค่าท่าตรง</button>
+      <button id="btnConnect">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 6l13 12-6 4V2l6 4L5 18"/></svg>
+        <span id="connectText">เชื่อมต่ออุปกรณ์</span>
+      </button>
+    </div>
+    <p class="note" id="calHint">นั่งหรือยืนตัวตรงนิ่ง ๆ ก่อนกดตั้งค่าท่าตรง</p>
   </header>
   <p id="support" role="alert"></p>
   <article>
@@ -153,11 +154,7 @@
     </section>
   </article>
   <aside>
-    <div class="actions">
-      <button data-cmd="cal" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/></svg>ตั้งค่าท่าตรง</button>
-      <button data-cmd="test" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 7v10M1 10v4M20 7v10m3-7v4"/></svg>ทดสอบสั่น</button>
-    </div>
-    <p class="note">นั่งหรือยืนตัวตรงนิ่ง ๆ ก่อนกดตั้งค่าท่าตรง</p>
+    <button data-cmd="test" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4 7v10M1 10v4M20 7v10m3-7v4"/></svg>ทดสอบสั่น</button>
     <details><summary>วิธีตั้งค่าท่าตรงและสัญญาณสั่น</summary>
       <p>เครื่องจะสั่น 1 ครั้งเมื่อเริ่ม ให้อยู่นิ่งจนเครื่องสั่น 2 ครั้งเพื่อยืนยันว่าตั้งค่าสำเร็จ หากสั่นยาว 3 ครั้ง ให้ลองใหม่โดยขยับตัวให้น้อยลง</p>
     </details>
