@@ -132,8 +132,8 @@
     <section>
       <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7h5m6 0h7M3 17h10m6 0h2"/><circle cx="11" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>ตั้งค่าการแจ้งเตือน</h2>
       <div class="field">
-        <label for="th">มุมเอียงที่แจ้งเตือน<small>3–45 องศา</small></label>
-        <div class="unit"><input id="th" type="number" inputmode="decimal" min="3" max="45" step="0.1" value="15" required disabled aria-describedby="thError"><span>องศา</span></div>
+        <label for="th">มุมเอียงที่แจ้งเตือน<small>1–99 องศา</small></label>
+        <div class="unit"><input id="th" type="number" inputmode="decimal" min="1" max="99" step="0.1" value="15" required disabled aria-describedby="thError"><span>องศา</span></div>
       </div>
       <p class="error" id="thError" role="alert"></p>
       <div class="field">
@@ -158,7 +158,7 @@
     <details><summary>วิธีตั้งค่าท่าตรงและสัญญาณสั่น</summary>
       <p>เครื่องจะสั่น 1 ครั้งเมื่อเริ่ม ให้อยู่นิ่งจนเครื่องสั่น 2 ครั้งเพื่อยืนยันว่าตั้งค่าสำเร็จ หากสั่นยาว 3 ครั้ง ให้ลองใหม่โดยขยับตัวให้น้อยลง</p>
     </details>
-    <details><summary>วิธีเชื่อมต่อ Bluetooth</summary><p>เปิดหน้านี้ใน Chrome บน Android, Windows หรือ Mac เปิด Bluetooth แล้วกดเชื่อมต่ออุปกรณ์และเลือกชื่อเครื่อง</p></details>
+    <details><summary>วิธีเชื่อมต่อ Bluetooth</summary><p>เปิดหน้านี้ใน Chrome บน Android, Windows หรือ Mac ส่วน iPhone/iPad ให้เปิดในแอป Bluefy (ฟรีบน App Store) เปิด Bluetooth แล้วกดเชื่อมต่ออุปกรณ์และเลือกชื่อเครื่อง</p></details>
     <div class="note" id="log"></div>
   </aside>
 </main>
@@ -176,7 +176,9 @@ const $ = (id) => document.getElementById(id);
 const log = (t) => { $("log").textContent = new Date().toLocaleTimeString() + "  " + t + "\n" + $("log").textContent; };
 
 if (!navigator.bluetooth) {
-  $("support").textContent = "เบราว์เซอร์นี้ไม่รองรับ Web Bluetooth (iPhone/Safari ใช้ไม่ได้) ให้ใช้ Chrome หรือแอป nRF Connect แทน";
+  $("support").textContent = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+    ? "iPhone/iPad: Safari และ Chrome ใช้ Bluetooth จากหน้าเว็บไม่ได้ ให้ติดตั้งแอป Bluefy (ฟรีบน App Store) แล้วเปิดลิงก์นี้ในแอป Bluefy"
+    : "เบราว์เซอร์นี้ไม่รองรับ Web Bluetooth ให้ใช้ Chrome หรือ Edge แทน";
   $("btnConnect").disabled = true;
 }
 
@@ -185,7 +187,7 @@ function polar(deg, r = 80) {
   return [100 + r * Math.cos(a), 100 + r * Math.sin(a)];
 }
 function drawZone() {
-  const [x1, y1] = polar(-threshold), [x2, y2] = polar(threshold);
+  const [x1, y1] = polar(-Math.min(threshold, 90)), [x2, y2] = polar(Math.min(threshold, 90));
   $("zone").setAttribute("d", `M${x1} ${y1} A80 80 0 0 1 ${x2} ${y2}`);
 }
 drawZone();
@@ -367,7 +369,7 @@ for (const id of fields) {
       $(id + "Error").textContent = "";
       if (!field.validity.valid && !field.disabled) {
         $(id + "Error").textContent = id === "th"
-          ? "กรอก 3–45 องศา ใช้ทศนิยมได้ 1 ตำแหน่ง"
+          ? "กรอก 1–99 องศา ใช้ทศนิยมได้ 1 ตำแหน่ง"
           : "กรอกจำนวนเต็ม 1–600 วินาที";
       }
     };
